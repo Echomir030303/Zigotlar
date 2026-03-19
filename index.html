@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ZİGOTLAR</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Bungee+Shade&family=Bungee&display=swap');
+
+  :root {
+    --neon: #39ff14;
+    --neon-dim: #1a7a08;
+    --neon-glow: #39ff1466;
+    --bg: #050505;
+    --surface: #0d0d0d;
+    --surface2: #111;
+    --red: #ff2244;
+    --yellow: #ffdd00;
+    --cyan: #00ffe0;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--neon);
+    font-family: 'Share Tech Mono', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+    cursor: crosshair;
+  }
+
+  /* SCANLINES */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.15) 2px,
+      rgba(0,0,0,0.15) 4px
+    );
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  /* NOISE */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 9998;
+    opacity: 0.4;
+  }
+
+  .glow { text-shadow: 0 0 8px var(--neon), 0 0 20px var(--neon), 0 0 40px var(--neon); }
+  .box-glow { box-shadow: 0 0 10px var(--neon), 0 0 30px var(--neon-glow), inset 0 0 10px rgba(57,255,20,0.05); }
+
+  /* ======== LOGIN ======== */
+  #login-screen {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: var(--bg);
+    z-index: 100;
+  }
+
+  .logo-big {
+    font-family: 'Bungee Shade', cursive;
+    font-size: clamp(3rem, 10vw, 7rem);
+    color: var(--neon);
+    text-shadow: 0 0 20px var(--neon), 0 0 60px var(--neon), 0 0 100px var(--neon);
+    letter-spacing: 4px;
+    animation: pulse-logo 2s ease-in-out infinite;
+    margin-bottom: 0.2em;
+  }
+
+  @keyframes pulse-logo {
+    0%, 100% { text-shadow: 0 0 20px var(--neon), 0 0 60px var(--neon); }
+    50% { text-shadow: 0 0 40px var(--neon), 0 0 100px var(--neon), 0 0 150px var(--neon); }
+  }
+
+  .tagline {
+    font-size: 0.8rem;
+    color: var(--neon-dim);
+    letter-spacing: 6px;
+    text-transform: uppercase;
+    margin-bottom: 3rem;
+    animation: flicker 4s infinite;
+  }
+
+  @keyframes flicker {
+    0%, 94%, 96%, 100% { opacity: 1; }
+    95% { opacity: 0.2; }
+  }
+
+  .login-box {
+    border: 1px solid var(--neon);
+    padding: 2rem 2.5rem;
+    width: min(90vw, 380px);
+    background: rgba(57,255,20,0.03);
+  }
+
+  .login-box .box-glow { box-shadow: 0 0 10px var(--neon), 0 0 30px var(--neon-glow); }
+
+  .login-label {
+    font-size: 0.7rem;
+    letter-spacing: 4px;
+    color: var(--neon-dim);
+    margin-bottom: 0.5rem;
+    display: block;
+  }
+
+  #password-input {
+    width: 100%;
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid var(--neon);
+    color: var(--neon);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 1.2rem;
+    padding: 0.5rem 0;
+    outline: none;
+    letter-spacing: 3px;
+    text-align: center;
+  }
+
+  #password-input::placeholder { color: var(--neon-dim); opacity: 0.5; }
+
+  #login-btn {
+    width: 100%;
+    margin-top: 1.5rem;
+    background: transparent;
+    border: 1px solid var(--neon);
+    color: var(--neon);
+    font-family: 'Bungee', cursive;
+    font-size: 1rem;
+    letter-spacing: 4px;
+    padding: 0.8rem;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  #login-btn:hover {
+    background: var(--neon);
+    color: #000;
+    box-shadow: 0 0 20px var(--neon), 0 0 60px var(--neon);
+  }
+
+  #login-error {
+    color: var(--red);
+    text-align: center;
+    margin-top: 1rem;
+    font-size: 0.8rem;
+    letter-spacing: 2px;
+    min-height: 1.2em;
+    text-shadow: 0 0 10px var(--red);
+  }
+
+  /* ======== MAIN APP ======== */
+  #app { display: none; min-height: 100vh; }
+
+  /* NAV */
+  nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1rem 1.5rem;
+    border-bottom: 1px solid var(--neon-dim);
+    background: var(--surface);
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+
+  .nav-logo {
+    font-family: 'Bungee', cursive;
+    font-size: 1.5rem;
+    color: var(--neon);
+    text-shadow: 0 0 10px var(--neon);
+    letter-spacing: 2px;
+  }
+
+  .nav-tabs { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+
+  .tab-btn {
+    background: transparent;
+    border: 1px solid var(--neon-dim);
+    color: var(--neon-dim);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.75rem;
+    letter-spacing: 2px;
+    padding: 0.4rem 1rem;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .tab-btn:hover, .tab-btn.active {
+    border-color: var(--neon);
+    color: var(--neon);
+    background: rgba(57,255,20,0.08);
+    text-shadow: 0 0 8px var(--neon);
+    box-shadow: 0 0 10px var(--neon-glow);
+  }
+
+  /* SECTIONS */
+  .section { display: none; padding: 1.5rem; max-width: 900px; margin: 0 auto; }
+  .section.active { display: block; }
+
+  /* ======== HOME ======== */
+  .welcome-banner {
+    text-align: center;
+    padding: 3rem 1rem;
+  }
+
+  .welcome-banner h1 {
+    font-family: 'Bungee Shade', cursive;
+    font-size: clamp(2.5rem, 8vw, 5rem);
+    color: var(--neon);
+    text-shadow: 0 0 20px var(--neon), 0 0 50px var(--neon);
+    animation: pulse-logo 2s ease-in-out infinite;
+  }
+
+  .welcome-banner p {
+    color: var(--neon-dim);
+    font-size: 0.85rem;
+    letter-spacing: 3px;
+    margin-top: 1rem;
+  }
+
+  .member-count {
+    display: inline-block;
+    margin-top: 2rem;
+    border: 1px solid var(--neon);
+    padding: 0.5rem 1.5rem;
+    font-size: 0.8rem;
+    letter-spacing: 3px;
+    color: var(--neon);
+    background: rgba(57,255,20,0.05);
+  }
+
+  .game-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+    margin-top: 2rem;
+  }
+
+  .game-card {
+    border: 1px solid var(--neon-dim);
+    padding: 1.5rem;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s;
+    background: rgba(57,255,20,0.02);
+  }
+
+  .game-card:hover {
+    border-color: var(--neon);
+    background: rgba(57,255,20,0.07);
+    box-shadow: 0 0 15px var(--neon-glow);
+    transform: translateY(-3px);
+  }
+
+  .game-card .icon { font-size: 2.5rem; display: block; margin-bottom: 0.8rem; }
+  .game-card h3 { font-family: 'Bungee', cursive; font-size: 1rem; letter-spacing: 2px; color: var(--neon); }
+  .game-card p { font-size: 0.7rem; color: var(--neon-dim); margin-top: 0.4rem; letter-spacing: 1px; }
+
+  /* ======== YAKALAMACA ======== */
+  #catch-area {
+    position: relative;
+    width: 100%;
+    height: 400px;
+    background: var(--surface);
+    border: 1px solid var(--neon-dim);
+    overflow: hidden;
+    cursor: crosshair;
+  }
+
+  .catch-target {
+    position: absolute;
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    background: var(--neon);
+    box-shadow: 0 0 15px var(--neon), 0 0 40px var(--neon);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.3rem;
+    transition: transform 0.1s;
+    animation: catch-pulse 0.6s ease-in-out infinite;
+    user-select: none;
+  }
+
+  .catch-target:active { transform: scale(0.8); }
+
+  @keyframes catch-pulse {
+    0%, 100% { box-shadow: 0 0 15px var(--neon), 0 0 40px var(--neon); }
+    50% { box-shadow: 0 0 30px var(--neon), 0 0 80px var(--neon), 0 0 120px var(--neon); }
+  }
+
+  .score-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 1rem;
+    padding: 0.8rem 1rem;
+    background: var(--surface);
+    border: 1px solid var(--neon-dim);
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .score-display {
+    font-family: 'Bungee', cursive;
+    font-size: 1.5rem;
+    color: var(--neon);
+    text-shadow: 0 0 10px var(--neon);
+  }
+
+  .score-display span { font-size: 0.7rem; letter-spacing: 3px; color: var(--neon-dim); display: block; }
+
+  .game-btn {
+    background: transparent;
+    border: 1px solid var(--neon);
+    color: var(--neon);
+    font-family: 'Bungee', cursive;
+    font-size: 0.8rem;
+    letter-spacing: 3px;
+    padding: 0.5rem 1.2rem;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .game-btn:hover {
+    background: var(--neon);
+    color: #000;
+    box-shadow: 0 0 20px var(--neon);
+  }
+
+  .timer-display {
+    font-family: 'Bungee', cursive;
+    font-size: 2rem;
+    color: var(--yellow);
+    text-shadow: 0 0 10px var(--yellow);
+  }
+
+  /* ======== PATLATMACA ======== */
+  #pop-area {
+    position: relative;
+    width: 100%;
+    height: 400px;
+    background: var(--surface);
+    border: 1px solid var(--neon-dim);
+    overflow: hidden;
+    cursor: crosshair;
+  }
+
+  .bubble {
+    position: absolute;
+    border-radius: 50%;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.2rem;
+    border: 2px solid;
+    transition: transform 0.1s;
+    user-select: none;
+    animation: bubble-float 1s ease-in-out infinite;
+  }
+
+  .bubble:hover { transform: scale(1.1); }
+  .bubble:active { transform: scale(0.7); }
+
+  @keyframes bubble-float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-5px); }
+  }
+
+  .pop-explosion {
+    position: absolute;
+    pointer-events: none;
+    font-size: 1.5rem;
+    animation: explode 0.5s ease-out forwards;
+  }
+
+  @keyframes explode {
+    0% { transform: scale(0); opacity: 1; }
+    100% { transform: scale(3); opacity: 0; }
+  }
+
+  /* ======== CHAT ======== */
+  #chat-box {
+    height: 380px;
+    background: var(--surface);
+    border: 1px solid var(--neon-dim);
+    overflow-y: auto;
+    padding: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.7rem;
+    scroll-behavior: smooth;
+  }
+
+  #chat-box::-webkit-scrollbar { width: 4px; }
+  #chat-box::-webkit-scrollbar-track { background: var(--surface); }
+  #chat-box::-webkit-scrollbar-thumb { background: var(--neon-dim); }
+
+  .msg {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    max-width: 80%;
+    animation: msg-in 0.3s ease;
+  }
+
+  @keyframes msg-in {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .msg.own { align-self: flex-end; }
+
+  .msg-header { font-size: 0.65rem; color: var(--neon-dim); letter-spacing: 2px; }
+  .msg.own .msg-header { text-align: right; }
+
+  .msg-bubble {
+    background: rgba(57,255,20,0.05);
+    border: 1px solid var(--neon-dim);
+    padding: 0.5rem 0.8rem;
+    font-size: 0.85rem;
+    line-height: 1.5;
+    word-break: break-word;
+  }
+
+  .msg.own .msg-bubble {
+    background: rgba(57,255,20,0.12);
+    border-color: var(--neon);
+    text-shadow: 0 0 5px rgba(57,255,20,0.3);
+  }
+
+  .msg-system .msg-bubble {
+    background: rgba(255,221,0,0.05);
+    border-color: var(--yellow);
+    color: var(--yellow);
+    text-align: center;
+    font-size: 0.7rem;
+    letter-spacing: 2px;
+  }
+
+  .chat-input-row {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 0.8rem;
+    align-items: stretch;
+  }
+
+  #nick-input, #msg-input {
+    background: var(--surface);
+    border: 1px solid var(--neon-dim);
+    color: var(--neon);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.85rem;
+    padding: 0.6rem 0.8rem;
+    outline: none;
+  }
+
+  #nick-input { width: 130px; flex-shrink: 0; border-color: var(--cyan); color: var(--cyan); }
+  #nick-input:focus { border-color: var(--cyan); box-shadow: 0 0 8px rgba(0,255,224,0.3); }
+
+  #msg-input { flex: 1; }
+  #msg-input:focus { border-color: var(--neon); box-shadow: 0 0 8px var(--neon-glow); }
+
+  #send-btn {
+    background: transparent;
+    border: 1px solid var(--neon);
+    color: var(--neon);
+    font-family: 'Bungee', cursive;
+    font-size: 0.8rem;
+    letter-spacing: 2px;
+    padding: 0 1rem;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+
+  #send-btn:hover { background: var(--neon); color: #000; box-shadow: 0 0 15px var(--neon); }
+
+  /* GAME OVER OVERLAY */
+  .game-over-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.85);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1rem;
+    z-index: 10;
+  }
+
+  .game-over-overlay h2 {
+    font-family: 'Bungee Shade', cursive;
+    font-size: 2.5rem;
+    color: var(--red);
+    text-shadow: 0 0 20px var(--red);
+  }
+
+  .game-over-overlay .final-score {
+    font-family: 'Bungee', cursive;
+    font-size: 1.5rem;
+    color: var(--neon);
+    text-shadow: 0 0 10px var(--neon);
+  }
+
+  /* Leaderboard */
+  .leaderboard {
+    margin-top: 1.5rem;
+    border: 1px solid var(--neon-dim);
+    background: var(--surface);
+  }
+
+  .lb-header {
+    background: rgba(57,255,20,0.08);
+    padding: 0.5rem 1rem;
+    font-family: 'Bungee', cursive;
+    font-size: 0.8rem;
+    letter-spacing: 3px;
+    border-bottom: 1px solid var(--neon-dim);
+  }
+
+  .lb-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 0.5rem 1rem;
+    font-size: 0.8rem;
+    border-bottom: 1px solid rgba(57,255,20,0.05);
+    letter-spacing: 1px;
+  }
+
+  .lb-row:last-child { border-bottom: none; }
+  .lb-row .rank { color: var(--yellow); width: 2rem; }
+  .lb-row .name { flex: 1; }
+  .lb-row .pts { color: var(--neon); text-shadow: 0 0 5px var(--neon); }
+
+  /* Section title */
+  .section-title {
+    font-family: 'Bungee', cursive;
+    font-size: 1.2rem;
+    letter-spacing: 4px;
+    color: var(--neon);
+    text-shadow: 0 0 10px var(--neon);
+    margin-bottom: 1.2rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--neon-dim);
+  }
+
+  /* Misc flash effect */
+  @keyframes flash-bg {
+    0% { background: rgba(57,255,20,0.3); }
+    100% { background: transparent; }
+  }
+
+  .flash { animation: flash-bg 0.3s ease; }
+
+  @media (max-width: 500px) {
+    .chat-input-row { flex-wrap: wrap; }
+    #nick-input { width: 100%; }
+    #msg-input { width: 100%; }
+    #send-btn { width: 100%; padding: 0.5rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-screen">
+  <div class="logo-big glow">ZİGOTLAR</div>
+  <div class="tagline">// sadece bizim için //</div>
+  <div class="login-box box-glow">
+    <label class="login-label">// ŞİFREYİ GİR //</label>
+    <input type="password" id="password-input" placeholder="••••••••" autocomplete="off" />
+    <button id="login-btn">GİRİŞ</button>
+    <div id="login-error"></div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <nav>
+    <div class="nav-logo glow">ZİGOTLAR</div>
+    <div class="nav-tabs">
+      <button class="tab-btn active" onclick="showSection('home')">🏠 ANA</button>
+      <button class="tab-btn" onclick="showSection('catch')">🎯 YAKALA</button>
+      <button class="tab-btn" onclick="showSection('pop')">💥 PATLAT</button>
+      <button class="tab-btn" onclick="showSection('chat')">💬 CHAT</button>
+    </div>
+  </nav>
+
+  <!-- HOME -->
+  <div id="home" class="section active">
+    <div class="welcome-banner">
+      <h1>HOŞ GELDİN</h1>
+      <p>// zigotlar merkezi // versiyon 404 //</p>
+      <div class="member-count">🧬 ONLINE: <span id="online-count">1</span> ZİGOT</div>
+    </div>
+    <div class="game-cards">
+      <div class="game-card" onclick="showSection('catch')">
+        <span class="icon">🎯</span>
+        <h3>YAKALAMACA</h3>
+        <p>tıklayabilirsen yakala</p>
+      </div>
+      <div class="game-card" onclick="showSection('pop')">
+        <span class="icon">💥</span>
+        <h3>PATLATMACA</h3>
+        <p>çıktıkça patlat</p>
+      </div>
+      <div class="game-card" onclick="showSection('chat')">
+        <span class="icon">💬</span>
+        <h3>CHAT</h3>
+        <p>saçmala, eğlen</p>
+      </div>
+    </div>
+
+    <div class="leaderboard" style="margin-top:2rem">
+      <div class="lb-header">🏆 SKOR TABLOSU</div>
+      <div id="lb-list"></div>
+    </div>
+  </div>
+
+  <!-- YAKALAMACA -->
+  <div id="catch" class="section">
+    <div class="section-title">🎯 YAKALAMACA</div>
+    <div class="score-bar">
+      <div class="score-display"><span>SKOR</span><span id="catch-score">0</span></div>
+      <div class="timer-display" id="catch-timer">30</div>
+      <div class="score-display"><span>EN İYİ</span><span id="catch-best">0</span></div>
+      <button class="game-btn" onclick="startCatch()">BAŞLAT</button>
+    </div>
+    <div id="catch-area">
+      <div style="display:flex;align-items:center;justify-content:center;height:100%;color:var(--neon-dim);letter-spacing:4px;font-size:0.8rem;">
+        BAŞLAT'A BAS
+      </div>
+    </div>
+  </div>
+
+  <!-- PATLATMACA -->
+  <div id="pop" class="section">
+    <div class="section-title">💥 PATLATMACA</div>
+    <div class="score-bar">
+      <div class="score-display"><span>SKOR</span><span id="pop-score">0</span></div>
+      <div class="timer-display" id="pop-timer">30</div>
+      <div class="score-display"><span>EN İYİ</span><span id="pop-best">0</span></div>
+      <button class="game-btn" onclick="startPop()">BAŞLAT</button>
+    </div>
+    <div id="pop-area">
+      <div id="pop-placeholder" style="display:flex;align-items:center;justify-content:center;height:100%;color:var(--neon-dim);letter-spacing:4px;font-size:0.8rem;">
+        BAŞLAT'A BAS
+      </div>
+    </div>
+  </div>
+
+  <!-- CHAT -->
+  <div id="chat" class="section">
+    <div class="section-title">💬 ZİGOT CHAT</div>
+    <div id="chat-box"></div>
+    <div class="chat-input-row">
+      <input type="text" id="nick-input" placeholder="KULLANICI ADI" maxlength="15" />
+      <input type="text" id="msg-input" placeholder="mesajını yaz..." maxlength="200" />
+      <button id="send-btn" onclick="sendMsg()">GÖNDER</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===== LOGIN =====
+const PASSWORD = 'Ruhi_404';
+
+document.getElementById('login-btn').onclick = tryLogin;
+document.getElementById('password-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') tryLogin();
+});
+
+function tryLogin() {
+  const val = document.getElementById('password-input').value;
+  const errEl = document.getElementById('login-error');
+  if (val === PASSWORD) {
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('app').style.display = 'block';
+    initApp();
+  } else {
+    errEl.textContent = '// ERİŞİM REDDEDİLDİ. SEN KİMSİN? //';
+    document.getElementById('password-input').value = '';
+    setTimeout(() => errEl.textContent = '', 2000);
+  }
+}
+
+// ===== NAV =====
+function showSection(id) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  const idx = ['home','catch','pop','chat'].indexOf(id);
+  document.querySelectorAll('.tab-btn')[idx].classList.add('active');
+}
+
+// ===== LEADERBOARD =====
+let scores = JSON.parse(localStorage.getItem('zigot_scores') || '[]');
+
+function saveScore(game, pts) {
+  const nick = document.getElementById('nick-input')?.value.trim() || 'ZİGOT';
+  scores.push({ nick, game, pts, ts: Date.now() });
+  scores.sort((a,b) => b.pts - a.pts);
+  scores = scores.slice(0, 10);
+  localStorage.setItem('zigot_scores', JSON.stringify(scores));
+  renderLB();
+}
+
+function renderLB() {
+  const el = document.getElementById('lb-list');
+  if (!el) return;
+  if (!scores.length) { el.innerHTML = '<div class="lb-row" style="color:var(--neon-dim);justify-content:center;font-size:0.75rem;letter-spacing:2px;">HENÜZ SKOR YOK</div>'; return; }
+  el.innerHTML = scores.slice(0,8).map((s, i) => `
+    <div class="lb-row">
+      <span class="rank">#${i+1}</span>
+      <span class="name">${s.nick} <span style="color:var(--neon-dim);font-size:0.7em">[${s.game}]</span></span>
+      <span class="pts">${s.pts}</span>
+    </div>
+  `).join('');
+}
+
+// ===== YAKALAMACA =====
+let catchScore = 0, catchBest = parseInt(localStorage.getItem('catch_best') || '0');
+let catchTimer = 0, catchInterval = null, catchMoveInterval = null;
+let catchRunning = false;
+
+document.getElementById('catch-best').textContent = catchBest;
+
+function startCatch() {
+  if (catchRunning) return;
+  catchRunning = true;
+  catchScore = 0;
+  catchTimer = 30;
+  document.getElementById('catch-score').textContent = 0;
+  document.getElementById('catch-timer').textContent = 30;
+
+  const area = document.getElementById('catch-area');
+  area.innerHTML = '';
+
+  const target = document.createElement('div');
+  target.className = 'catch-target';
+  target.textContent = '🎯';
+  area.appendChild(target);
+  moveTarget(target, area);
+
+  target.addEventListener('click', () => {
+    if (!catchRunning) return;
+    catchScore++;
+    document.getElementById('catch-score').textContent = catchScore;
+    area.classList.add('flash');
+    setTimeout(() => area.classList.remove('flash'), 300);
+    moveTarget(target, area);
+  });
+
+  catchInterval = setInterval(() => {
+    catchTimer--;
+    document.getElementById('catch-timer').textContent = catchTimer;
+    if (catchTimer <= 0) endCatch(area);
+  }, 1000);
+
+  catchMoveInterval = setInterval(() => {
+    if (catchRunning) moveTarget(target, area);
+  }, 1200);
+}
+
+function moveTarget(el, area) {
+  const maxX = area.clientWidth - 55;
+  const maxY = area.clientHeight - 55;
+  el.style.left = Math.random() * maxX + 'px';
+  el.style.top = Math.random() * maxY + 'px';
+}
+
+function endCatch(area) {
+  catchRunning = false;
+  clearInterval(catchInterval);
+  clearInterval(catchMoveInterval);
+
+  if (catchScore > catchBest) {
+    catchBest = catchScore;
+    localStorage.setItem('catch_best', catchBest);
+    document.getElementById('catch-best').textContent = catchBest;
+  }
+  saveScore('YAKALA', catchScore);
+
+  area.innerHTML = `
+    <div class="game-over-overlay">
+      <h2>SÜRE BİTTİ!</h2>
+      <div class="final-score">SKOR: ${catchScore}</div>
+      ${catchScore >= catchBest ? '<div style="color:var(--yellow);font-size:0.8rem;letter-spacing:3px;text-shadow:0 0 10px var(--yellow)">🏆 YENİ REKOR!</div>' : ''}
+      <button class="game-btn" onclick="startCatch()">TEKRAR</button>
+    </div>
+  `;
+}
+
+// ===== PATLATMACA =====
+let popScore = 0, popBest = parseInt(localStorage.getItem('pop_best') || '0');
+let popTimer = 0, popInterval = null, popSpawnInterval = null;
+let popRunning = false;
+const bubbleColors = ['#39ff14','#ff2244','#ffdd00','#00ffe0','#ff69b4','#ff8c00'];
+const bubbleEmojis = ['💥','🔥','⚡','💫','🌀','👾','🎯'];
+
+document.getElementById('pop-best').textContent = popBest;
+
+function startPop() {
+  if (popRunning) return;
+  popRunning = true;
+  popScore = 0;
+  popTimer = 30;
+  document.getElementById('pop-score').textContent = 0;
+  document.getElementById('pop-timer').textContent = 30;
+
+  const area = document.getElementById('pop-area');
+  document.getElementById('pop-placeholder').style.display = 'none';
+  area.innerHTML = '';
+
+  popInterval = setInterval(() => {
+    popTimer--;
+    document.getElementById('pop-timer').textContent = popTimer;
+    if (popTimer <= 0) endPop(area);
+  }, 1000);
+
+  popSpawnInterval = setInterval(() => {
+    if (popRunning) spawnBubble(area);
+  }, 600);
+
+  for (let i = 0; i < 3; i++) spawnBubble(area);
+}
+
+function spawnBubble(area) {
+  const size = 40 + Math.random() * 40;
+  const color = bubbleColors[Math.floor(Math.random() * bubbleColors.length)];
+  const emoji = bubbleEmojis[Math.floor(Math.random() * bubbleEmojis.length)];
+  const pts = Math.round(50 / (size / 40));
+
+  const b = document.createElement('div');
+  b.className = 'bubble';
+  b.style.width = size + 'px';
+  b.style.height = size + 'px';
+  b.style.borderColor = color;
+  b.style.background = color + '18';
+  b.style.boxShadow = `0 0 10px ${color}88, inset 0 0 10px ${color}22`;
+  b.style.color = color;
+  b.style.left = Math.random() * (area.clientWidth - size - 10) + 'px';
+  b.style.top = Math.random() * (area.clientHeight - size - 10) + 'px';
+  b.style.fontSize = (size * 0.45) + 'px';
+  b.textContent = emoji;
+  b.dataset.pts = pts;
+
+  b.addEventListener('click', () => {
+    if (!popRunning) return;
+    popScore += pts;
+    document.getElementById('pop-score').textContent = popScore;
+
+    // explosion effect
+    const exp = document.createElement('div');
+    exp.className = 'pop-explosion';
+    exp.style.left = (parseInt(b.style.left) + size/2 - 20) + 'px';
+    exp.style.top = (parseInt(b.style.top) + size/2 - 20) + 'px';
+    exp.style.color = color;
+    exp.textContent = '💥';
+    area.appendChild(exp);
+    setTimeout(() => exp.remove(), 500);
+
+    b.remove();
+  });
+
+  area.appendChild(b);
+
+  // auto-remove
+  setTimeout(() => { if (b.parentNode) b.remove(); }, 2000 + Math.random() * 1500);
+}
+
+function endPop(area) {
+  popRunning = false;
+  clearInterval(popInterval);
+  clearInterval(popSpawnInterval);
+
+  if (popScore > popBest) {
+    popBest = popScore;
+    localStorage.setItem('pop_best', popBest);
+    document.getElementById('pop-best').textContent = popBest;
+  }
+  saveScore('PATLAT', popScore);
+
+  area.innerHTML = `
+    <div class="game-over-overlay">
+      <h2>SÜRE BİTTİ!</h2>
+      <div class="final-score">SKOR: ${popScore}</div>
+      ${popScore >= popBest ? '<div style="color:var(--yellow);font-size:0.8rem;letter-spacing:3px;text-shadow:0 0 10px var(--yellow)">🏆 YENİ REKOR!</div>' : ''}
+      <button class="game-btn" onclick="startPop()">TEKRAR</button>
+    </div>
+  `;
+}
+
+// ===== CHAT =====
+let chatMessages = JSON.parse(localStorage.getItem('zigot_chat') || '[]');
+
+function renderChat() {
+  const box = document.getElementById('chat-box');
+  box.innerHTML = '';
+  chatMessages.slice(-50).forEach(m => {
+    const div = document.createElement('div');
+    if (m.system) {
+      div.className = 'msg msg-system';
+      div.innerHTML = `<div class="msg-bubble">${m.text}</div>`;
+    } else {
+      const isOwn = m.nick === (document.getElementById('nick-input')?.value.trim() || '');
+      div.className = 'msg' + (isOwn ? ' own' : '');
+      div.innerHTML = `
+        <div class="msg-header">${m.nick} • ${m.time}</div>
+        <div class="msg-bubble">${m.text}</div>
+      `;
+    }
+    box.appendChild(div);
+  });
+  box.scrollTop = box.scrollHeight;
+}
+
+function sendMsg() {
+  const nickEl = document.getElementById('nick-input');
+  const msgEl = document.getElementById('msg-input');
+  const nick = nickEl.value.trim() || 'ANONİM';
+  const text = msgEl.value.trim();
+  if (!text) return;
+
+  const now = new Date();
+  const time = now.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
+
+  chatMessages.push({ nick, text, time });
+  chatMessages = chatMessages.slice(-100);
+  localStorage.setItem('zigot_chat', JSON.stringify(chatMessages));
+
+  msgEl.value = '';
+  renderChat();
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  const mi = document.getElementById('msg-input');
+  if (mi) mi.addEventListener('keydown', e => { if (e.key === 'Enter') sendMsg(); });
+});
+
+// ===== ONLINE COUNTER =====
+function fakeOnline() {
+  const n = 1 + Math.floor(Math.random() * 4);
+  const el = document.getElementById('online-count');
+  if (el) el.textContent = n;
+  setTimeout(fakeOnline, 8000 + Math.random() * 12000);
+}
+
+function initApp() {
+  renderLB();
+  renderChat();
+  fakeOnline();
+
+  // welcome system msg
+  if (!chatMessages.length) {
+    chatMessages.push({ system: true, text: '// ZİGOT CHAT AKTİF // ŞEREFİNİZE //' });
+    localStorage.setItem('zigot_chat', JSON.stringify(chatMessages));
+    renderChat();
+  }
+}
+</script>
+</body>
+</html>
